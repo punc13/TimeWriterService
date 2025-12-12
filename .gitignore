@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+*.db
+*.lock.db
+*.mv.db
+bufferdb/
