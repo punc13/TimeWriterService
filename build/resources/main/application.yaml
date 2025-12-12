@@ -1,0 +1,189 @@
+spring:
+  application:
+    name: Leasing Gateway
+  server:
+    port: 8081
+  config:
+    import: optional:file:.env[.properties]
+
+  # ===== DATASOURCE (базовый, чтобы Spring всегда видел URL) =====
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/leasing_db}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # ===== JPA =====
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: ${DEBUG_SQL:true}
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        default_schema: leasing_gateway
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+
+  # ===== REDIS =====
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+      password: ${SPRING_REDIS_PASSWORD:}
+      database: 0
+      timeout: 2000ms
+      connect-timeout: 1000ms
+      lettuce:
+        pool:
+          enabled: true
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+        shutdown-timeout: 100ms
+
+  # ===== CACHE =====
+  cache:
+    type: redis
+    redis:
+      time-to-live: 1h
+      cache-null-values: false
+      key-prefix: "leasing:"
+      use-key-prefix: true
+
+  # ===== LIQUIBASE =====
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    default-schema: leasing_gateway
+    liquibase-schema: public
+    enabled: true
+  contexts:
+   drop-first: true
+
+  # ===== WEBFLUX =====
+  webflux:
+    base-path: /api
+
+  # ===== ACTUATOR =====
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health,info,metrics,caches
+    endpoint:
+      health:
+        show-details: always
+        probes:
+          enabled: true
+    health:
+      redis:
+        enabled: true
+      db:
+        enabled: true
+
+# ===== PRIMECORD CONFIG =====
+app:
+  primecord:
+    url: ${APP_PRIMECORD_URL:https://tech.primecord.ru/lcmc/test}
+    userName: ${APP_PRIMECORD_LOGIN:rb@vtb-leasing.ru}
+    password: ${APP_PRIMECORD_PASSWORD:EFnec6RGMOR;=}
+  webhook:
+    base-url: ${CLOUDPUB_URL:https://sternly-able-ringtail.cloudpub.ru}
+    endpoint: /api/webhooks/primecord
+    secret: ${WEBHOOK_SECRET:}
+
+# ===== LOGGING =====
+logging:
+  level:
+    root: INFO
+    com.leasinggateway: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: ${DEBUG_SQL:DEBUG}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${DEBUG_SQL:TRACE}
+    io.lettuce.core: WARN
+    org.springframework.data.redis: INFO
+    org.springframework.cache: DEBUG
+    org.springframework.web.reactive.function.client.ExchangeFunctions: DEBUG
+    reactor.netty.http.client: DEBUG
+  file:
+    name: /app/logs/leasing-gateway.log
+    max-size: 10MB
+    max-history: 30
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} %-5level [%thread] %logger{36} - %msg%n"
+
+# ===== PROFILES =====
+
+# ---- dev (локальный запуск из IDE) ----
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: jdbc:postgresql://localhost:5433/leasing_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: validate
+      dialect: org.hibernate.dialect.PostgreSQLDialect
+      default_schema: leasing_gateway
+  data:
+    spring:
+      data:
+        redis:
+          host: ${SPRING_REDIS_HOST:localhost}
+          port: ${SPRING_REDIS_PORT:6379}
+          password: ${SPRING_REDIS_PASSWORD:redispass}
+
+# ---- docker (запуск внутри контейнера) ----
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+  datasource:
+    url: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-leasing_db}
+    username: ${POSTGRES_USER:-postgres}
+    password: ${POSTGRES_PASSWORD:-postgres}
+  data:
+    redis:
+      host: redis
+      port: 6379
+  main:
+    banner-mode: off
+
+# ---- prod (для продакшена) ----
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://prod-db:5432/leasing_db}
+    username: ${SPRING_DATASOURCE_USERNAME:prod_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:prod_pass}
+    jpa:
+      show-sql: false
+
+    logging:
+      level:
+        root: WARN
+        com.leasinggateway: INFO
+      cache:
+        redis:
+          time-to-live: 30m

@@ -1,0 +1,11 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/changes/001_create_financing_tables.sql
+  - include:
+      file: db/changelog/changes/002_create_webhook_log_table.sql
+  - include:
+      file: db/changelog/changes/003_added_field_in_webhook_log_table.sql
+  - include:
+     file: db/changelog/changes/004_add_financing_request_id_changes.sql
+  - include:
+     file: db/changelog/changes/005_add_appeal_code_field_in_financing_request_table.sql

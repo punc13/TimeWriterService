@@ -1,0 +1,30 @@
+package com.leasinggateway.dto.primecord;
+
+public record CalculateRequest(
+        String requestId,
+        String endpoint,
+        String guidlead,
+        String lead,
+        String guidtransaction,
+        String transaction,
+        String guidoffer,
+        String clientname,
+        Integer rate,
+        Boolean restructuring,
+        Integer calculationtype,
+        String login,
+        String source,
+        Double franchise,
+        Integer commissionpercent,
+        Double commission,
+        Double adminexpenses,
+        Double minprofitability,
+        LeasingObject leasingobject,
+        Contract contract,
+        Insurance insurance,
+        Boolean isindividual,
+        Integer liquidscore,
+        Double minavans,
+        Boolean recalculate,
+        Long agent
+) {}

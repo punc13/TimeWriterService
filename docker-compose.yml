@@ -1,0 +1,94 @@
+version: '3.8'
+
+services:
+  # Redis для кеширования
+  redis:
+    image: redis:7-alpine
+    container_name: leasing-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redispass}
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redispass}", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - leasing-network
+
+  postgres:
+    image: postgres:15
+    container_name: leasing-postgres
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-leasing_db}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - leasing-network
+
+  app:
+    build: .
+    container_name: leasing-gateway
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    env_file:
+      - .env
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-leasing_db}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_REDIS_PASSWORD=${REDIS_PASSWORD:-redispass}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    volumes:
+      - ./logs:/app/logs
+      - ./webhooks:/app/webhooks
+    networks:
+      - leasing-network
+
+  # Redis Commander для администрирования Redis (опционально)
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: leasing-redis-commander
+    environment:
+      - REDIS_HOSTS=local:redis:6379:0:redispass
+    ports:
+      - "8082:8081"
+    depends_on:
+      - redis
+    networks:
+      - leasing-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  leasing-network:
+    driver: bridge

@@ -1,0 +1,29 @@
+package com.leasinggateway.dto.primecord;
+
+public record Insurance(
+        Boolean iskasko,
+        Double kaskoamount,
+        Boolean stealinginsurance,
+        Boolean newUsefranchise3,
+        Boolean newUsefranchise5,
+        Boolean newUsefranchise6000,
+        Boolean newUsefranchise9000,
+        Boolean newUsefranchise15000,
+        Boolean newUsefranchise30000,
+        Boolean newUsefranchise60000,
+        Boolean newUsefranchise90000,
+        Boolean isosago,
+        Double osagoamount,
+        Boolean isdsago,
+        Double dsagoamount,
+        String dsagocompany,
+        String osagocompany,
+        String kaskocompany,
+        String newStrahdgo,
+        Integer newTariftype,
+        String newInAlarm,
+        String newKaskomaker,
+        Boolean specosago,
+        Boolean specdsago,
+        String newOsagomaker
+) {}
